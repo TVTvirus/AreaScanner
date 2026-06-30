@@ -92,7 +92,7 @@ public class ToggelableWidgedDropDownList<T> extends WidgetDropDownList<T> {
             int totalHeight = Math.max(h, list.size() * this.height);
             RenderSystem.depthMask(true);
             RenderSystem.enableDepthTest();
-            this.scrollBar.render(mouseX, mouseY, 0.0F, x, y, this.scrollbarWidth, h, totalHeight, drawContext);
+            this.scrollBar.render(mouseX, mouseY, 0.0F, x, y, this.scrollbarWidth, h, totalHeight);
             this.bindTexture(MaLiLibIcons.TEXTURE);
             MaLiLibIcons i = MaLiLibIcons.ARROW_UP;
             RenderUtils.drawTexturedRect(this.x + this.width - 16, this.y + 2, i.getU() + i.getWidth(), i.getV(), i.getWidth(), i.getHeight());

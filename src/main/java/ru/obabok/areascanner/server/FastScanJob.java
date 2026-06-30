@@ -274,7 +274,7 @@ public class FastScanJob {
         int minZ = Math.max(chunkPos.getStartZ(), range.getMinZ());
         int maxZ = Math.min(chunkPos.getEndZ(), range.getMaxZ());
         int minY = Math.max(range.getMinY(), world.getBottomY());
-        int maxY = Math.min(range.getMaxY(), world.getTopYInclusive());
+        int maxY = Math.min(range.getMaxY(), world.getTopY() - 1);
         if (minY > maxY) {
             return;
         }

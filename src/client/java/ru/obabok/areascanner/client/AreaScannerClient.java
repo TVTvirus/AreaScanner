@@ -3,8 +3,7 @@ package ru.obabok.areascanner.client;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.HudLayerRegistrationCallback;
-import net.fabricmc.fabric.api.client.rendering.v1.IdentifiedLayer;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.event.client.player.ClientPlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
@@ -72,7 +71,7 @@ public class AreaScannerClient implements ClientModInitializer {
                 }
             });
 
-            HudLayerRegistrationCallback.EVENT.register(layeredDrawer -> layeredDrawer.attachLayerAfter(IdentifiedLayer.MISC_OVERLAYS, Identifier.of(References.MOD_ID, "hud"), HudRender::render));
+            HudRenderCallback.EVENT.register(HudRender::render);
             WorldRenderEvents.AFTER_TRANSLUCENT.register(RenderUtil::renderAll);
             ChunkScheduler.startProcessing();
         }

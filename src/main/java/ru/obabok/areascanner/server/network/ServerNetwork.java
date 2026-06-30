@@ -27,7 +27,7 @@ public class ServerNetwork {
 
         ServerPlayNetworking.registerGlobalReceiver(ScanStopPayload.ID, (payload, context) -> {
             ServerPlayerEntity player = context.player();
-            if(player.getPermissionLevel() >= 2){
+            if(player.hasPermissionLevel(2)){
                 ServerScanManager.getInstance().stopOPJob(payload.jobId());
             }else {
                 ServerScanManager.getInstance().stopJob(player, payload.jobId(), payload.cause());

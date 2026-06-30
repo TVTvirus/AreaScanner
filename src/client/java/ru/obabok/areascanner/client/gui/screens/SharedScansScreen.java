@@ -91,7 +91,7 @@ public class SharedScansScreen extends Screen {
                 client.setScreen(new MaterialListScreen(this, info.id()));
             }).dimensions(width - 50, y, 20, 20).build());
 
-            if(info.ownerUUID().equals(client.player.getUuid()) || client.player.getPermissionLevel() >= 2){
+            if(info.ownerUUID().equals(client.player.getUuid()) || client.player.hasPermissionLevel(2)){
                 addDrawableChild(ButtonWidget.builder(Text.literal("X"), btn -> {
                     ClientNetwork.deleteScan(info.id());
                     refresh();
@@ -121,7 +121,7 @@ public class SharedScansScreen extends Screen {
     }
 
     @Override
-    protected void applyBlur(){
+    protected void applyBlur(float delta){
 
     }
     @Override

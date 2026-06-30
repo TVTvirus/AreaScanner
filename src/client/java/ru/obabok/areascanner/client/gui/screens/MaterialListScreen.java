@@ -154,7 +154,7 @@ public class MaterialListScreen extends Screen {
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
     @Override
-    protected void applyBlur(){
+    protected void applyBlur(float delta){
 
     }
 

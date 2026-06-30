@@ -34,7 +34,7 @@ public class BlockMatcher {
             }
 
             if (whitelistItem.waterlogged != null) {
-                boolean waterlogged = blockState.get(Properties.WATERLOGGED, false);
+                boolean waterlogged = blockState.getOrEmpty(Properties.WATERLOGGED).orElse(false);
                 if (Boolean.parseBoolean(whitelistItem.waterlogged) != waterlogged) {
                     insideMeet = false;
                 }
