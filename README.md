@@ -1,4 +1,8 @@
-# AreaScanner (Minecraft 1.21.0 backport)
+# AreaScanner 5.1.4 for Minecraft 1.21.1
+
+Fabric port based on the Minecraft 1.21.0 branch of this fork. Use Java 21, Fabric API for 1.21.1 and MaLiLib 0.21.10. Client Arguments is bundled.
+
+## History of the Minecraft 1.21.0 backport
 
 Fork of [Alexresh/AreaScanner](https://github.com/Alexresh/AreaScanner) backported to
 **Minecraft 1.21** (1.21.0), the version the MineWave network runs on. The upstream mod

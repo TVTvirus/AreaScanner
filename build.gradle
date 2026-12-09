@@ -1,5 +1,5 @@
 plugins {
-    id 'fabric-loom' version '1.14-SNAPSHOT'
+    id 'net.fabricmc.fabric-loom-remap' version '1.17.21'
     id 'maven-publish'
 }
 
@@ -24,8 +24,8 @@ loom {
 repositories {
     maven {
         url 'https://maven.xpple.dev/maven2'
-        maven { url = 'https://jitpack.io' }
     }
+    maven { url = "https://api.modrinth.com/maven" }
     // Add repositories to retrieve artifacts from in here.
     // You should only use this when depending on other mods because
     // Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
@@ -40,7 +40,7 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     include modImplementation("dev.xpple:clientarguments:${project.clientarguments_version}")
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-    modImplementation "com.github.sakura-ryoko:malilib:${project.malilib_version}"
+    modImplementation "maven.modrinth:malilib:${project.malilib_version}"
 }
 
 processResources {
@@ -56,7 +56,7 @@ processResources {
     }
 }
 
-def targetJavaVersion = 17
+def targetJavaVersion = 21
 tasks.withType(JavaCompile).configureEach {
     // ensure that the encoding is set to UTF-8, no matter what the system default is
     // this fixes some edge cases with special characters not displaying correctly

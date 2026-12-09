@@ -35,6 +35,6 @@
     "minecraft": "${minecraft_version}"
   },
   "suggests": {
-    "malilib": ">=0.23.4"
+    "malilib": ">=0.21.10"
   }
 }
