@@ -5,8 +5,6 @@ import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.CommonColors;
@@ -64,7 +62,7 @@ public class MaterialListScreen extends Screen {
 
     @Override
     public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
-        this.renderBackground(context, mouseX, mouseY, delta);
+        super.render(context, mouseX, mouseY, delta);
 
 
         contentHeight = Math.min(sortedBlocks.size() * ROW_HEIGHT + PADDING * 2, this.height - 60);
@@ -112,7 +110,7 @@ public class MaterialListScreen extends Screen {
         }
 
         // Рамка вокруг контента
-        context.submitOutline(left - 1, top - 1, contentWidth + 2, contentHeight + 2, 0xFFAAAAAA);
+        context.renderOutline(left - 1, top - 1, contentWidth + 2, contentHeight + 2, 0xFFAAAAAA);
 
         // Полоса прокрутки
         if (sortedBlocks.size() > visibleRows) {
@@ -136,7 +134,6 @@ public class MaterialListScreen extends Screen {
                     isDraggingScrollBar ? 0xFFAAAAAA : 0xFF666666);
         }
 
-        super.render(context, mouseX, mouseY, delta);
     }
 
 
@@ -153,7 +150,7 @@ public class MaterialListScreen extends Screen {
     }
 
     @Override
-    protected void renderBlurredBackground(GuiGraphics guiGraphics) {
+    protected void renderBlurredBackground(float partialTick) {
 
     }
 
@@ -164,38 +161,38 @@ public class MaterialListScreen extends Screen {
 
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean bl) {
-        if (event.button() == 0 && isScrollBarHovered(event.x(), event.y())) {
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && isScrollBarHovered(mouseX, mouseY)) {
             isDraggingScrollBar = true;
-            lastMouseY = event.y();
+            lastMouseY = mouseY;
             return true;
         }
-        return super.mouseClicked(event, bl);
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
 
     @Override
-    public boolean mouseDragged(MouseButtonEvent event, double deltaX, double deltaY) {
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
         if (isDraggingScrollBar) {
             int visibleRows = (contentHeight - PADDING * 2) / ROW_HEIGHT;
             int maxScroll = Math.max(0, sortedBlocks.size() - visibleRows);
             if (maxScroll > 0) {
-                double dy = event.y() - lastMouseY;
+                double dy = mouseY - lastMouseY;
                 double ratio = dy / 200;//(contentHeight - PADDING * 2);
                 scrollOffset += ratio * maxScroll;
-                lastMouseY = event.y();
+                lastMouseY = mouseY;
             }
             return true;
         }
-        return super.mouseDragged(event, deltaX, deltaY);
+        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
     }
 
     @Override
-    public boolean mouseReleased(MouseButtonEvent event) {
-        if (event.button() == 0) {
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (button == 0) {
             isDraggingScrollBar = false;
         }
-        return super.mouseReleased(event);
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     public static void updateList(Map<Block, Integer> blocks){
@@ -210,19 +207,17 @@ public class MaterialListScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(KeyEvent event) {
-        if(event.key() == InputConstants.KEY_ESCAPE){
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if(keyCode == InputConstants.KEY_ESCAPE){
             minecraft.setScreen(parent);
             return true;
         }
-        return super.keyPressed(event);
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
 
     private ItemStack getDisplayStack(Block block) {
-        if(BuiltInRegistries.ITEM.get(BuiltInRegistries.BLOCK.getKey(block)).isPresent()){
-            return BuiltInRegistries.ITEM.get(BuiltInRegistries.BLOCK.getKey(block)).get().value().getDefaultInstance();
-        }else return Items.AIR.getDefaultInstance();
+        return BuiltInRegistries.ITEM.get(BuiltInRegistries.BLOCK.getKey(block)).getDefaultInstance();
     }
 
     private boolean isPointInsideContent(double x, double y) {

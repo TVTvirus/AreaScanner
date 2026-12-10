@@ -16,10 +16,10 @@ public abstract class WorldSetBlockStateMixin {
             method = "setBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;II)Z",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/world/level/chunk/LevelChunk;setBlockState(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;I)Lnet/minecraft/world/level/block/state/BlockState;"
+                    target = "Lnet/minecraft/world/level/chunk/LevelChunk;setBlockState(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)Lnet/minecraft/world/level/block/state/BlockState;"
             )
     )
-    private BlockState areaScannerOnSetBlockState(LevelChunk chunk, BlockPos pos, BlockState state, int moved) {
+    private BlockState areaScannerOnSetBlockState(LevelChunk chunk, BlockPos pos, BlockState state, boolean moved) {
         BlockState oldState = chunk.getBlockState(pos);
         BlockState result = chunk.setBlockState(pos, state, moved);
         if (result == null) {

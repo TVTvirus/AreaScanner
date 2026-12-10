@@ -21,7 +21,7 @@ import ru.obabok.client.util.ChunkScheduler;
 public class WorldChunkMixin {
 
     @Inject(method = "setBlockState", at = @At("RETURN"))
-    private void setBlock(BlockPos pos, BlockState state, int i, CallbackInfoReturnable<BlockState> cir){
+    private void setBlock(BlockPos pos, BlockState state, boolean moved, CallbackInfoReturnable<BlockState> cir){
         if(AreaScannerClient.shouldUpdateRealtime()){
             BlockState oldState = cir.getReturnValue();
             if (oldState != null && oldState != state) {

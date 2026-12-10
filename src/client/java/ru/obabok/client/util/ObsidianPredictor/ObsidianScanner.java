@@ -397,7 +397,7 @@ public class ObsidianScanner {
         for (String id : ids) {
             ResourceLocation identifier = ResourceLocation.tryParse(id);
             if (identifier != null && BuiltInRegistries.BLOCK.containsKey(identifier)) {
-                blocks.add(BuiltInRegistries.BLOCK.getValue(identifier));
+                blocks.add(BuiltInRegistries.BLOCK.get(identifier));
             }
         }
         return blocks;

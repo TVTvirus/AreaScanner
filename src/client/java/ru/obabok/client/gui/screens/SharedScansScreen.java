@@ -138,9 +138,9 @@ public class SharedScansScreen extends Screen {
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float delta) {
+        super.render(guiGraphics, mouseX, mouseY, delta);
         guiGraphics.drawCenteredString(font, title, width / 2, 10, 0xFFFFFF);
         guiGraphics.drawString(font, "Server packets queue: " + ClientNetwork.getDebugServerPacketsQueue(), 10, 10, CommonColors.WHITE, false);
-        super.render(guiGraphics, mouseX, mouseY, delta);
     }
 
 

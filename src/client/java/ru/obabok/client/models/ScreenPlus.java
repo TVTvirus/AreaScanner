@@ -1,10 +1,8 @@
 package ru.obabok.client.models;
 
 import fi.dy.masa.malilib.gui.widgets.WidgetBase;
-import fi.dy.masa.malilib.render.RenderContext;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
@@ -26,11 +24,11 @@ public class ScreenPlus extends Screen {
     }
 
 
-    public boolean onMouseClicked(MouseButtonEvent event)
+    public boolean onMouseClicked(double mouseX, double mouseY, int button)
     {
         for (WidgetBase widget : this.widgets)
         {
-            if (widget.onMouseClicked(event, false))
+            if (widget.onMouseClicked((int) mouseX, (int) mouseY, button))
             {
                 return true;
             }
@@ -39,12 +37,12 @@ public class ScreenPlus extends Screen {
     }
 
     @Override
-    public boolean mouseReleased(MouseButtonEvent mouseButtonEvent) {
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
         for (WidgetBase widget : this.widgets)
         {
-            widget.onMouseReleased(mouseButtonEvent);
+            widget.onMouseReleased((int) mouseX, (int) mouseY, button);
         }
-        return super.mouseReleased(mouseButtonEvent);
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     protected void drawWidgets(int mouseX, int mouseY, GuiGraphics drawContext)
@@ -55,7 +53,7 @@ public class ScreenPlus extends Screen {
         {
             for (WidgetBase widget : this.widgets)
             {
-                widget.render(drawContext, mouseX, mouseY, false);
+                widget.render(mouseX, mouseY, false, drawContext);
 
                 if (widget.isMouseOver(mouseX, mouseY))
                 {
@@ -77,9 +75,9 @@ public class ScreenPlus extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent mouseButtonEvent, boolean bl) {
-        if(onMouseClicked(mouseButtonEvent)) return true;
-        return super.mouseClicked(mouseButtonEvent, bl);
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if(onMouseClicked(mouseX, mouseY, button)) return true;
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
@@ -103,7 +101,7 @@ public class ScreenPlus extends Screen {
 
         if (this.hoveredWidget != null)
         {
-            this.hoveredWidget.postRenderHovered(drawContext, mouseX, mouseY, false);
+            this.hoveredWidget.postRenderHovered(mouseX, mouseY, false, drawContext);
         }
     }
 

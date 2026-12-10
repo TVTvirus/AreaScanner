@@ -173,7 +173,7 @@ public class ScanCommand {
         BlockBox newBox = BlockBox.of(from, to);
         area.setBox(index - 1, newBox);
 
-        ctx.getSource().sendFeedback(Component.literal("Edited region #" + index + ": " + formatBox(newBox)).withColor(CommonColors.HIGH_CONTRAST_DIAMOND));
+        ctx.getSource().sendFeedback(Component.literal("Edited region #" + index + ": " + formatBox(newBox)).withColor(0x57FFE1));
         return 1;
     }
 

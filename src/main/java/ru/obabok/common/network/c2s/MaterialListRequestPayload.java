@@ -2,7 +2,6 @@ package ru.obabok.common.network.c2s;
 
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
@@ -14,7 +13,8 @@ public record MaterialListRequestPayload(long jobId) implements CustomPacketPayl
     public static final CustomPacketPayload.Type<MaterialListRequestPayload> ID = new CustomPacketPayload.Type<>(material_list_request);
 
     public static final StreamCodec<RegistryFriendlyByteBuf, MaterialListRequestPayload> CODEC =
-            StreamCodec.composite(ByteBufCodecs.LONG, MaterialListRequestPayload::jobId, MaterialListRequestPayload::new);
+            StreamCodec.of((buf, payload) -> buf.writeLong(payload.jobId()),
+                    buf -> new MaterialListRequestPayload(buf.readLong()));
 
 
     @Override

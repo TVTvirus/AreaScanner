@@ -83,7 +83,7 @@ public class VibeCodeAlertScreen extends Screen {
                 setMessage(Component.literal((int)(value * 1_000_000) + " liters of water for the data centers!"));
             } else {
                 if(!toastShowed){
-                    Minecraft.getInstance().getToastManager().addToast(new SystemToast(SystemToast.SystemToastId.CHUNK_SAVE_FAILURE, Component.literal("Sam Altman"), Component.literal("Thank you")));
+                    Minecraft.getInstance().getToasts().addToast(new SystemToast(SystemToast.SystemToastId.CHUNK_SAVE_FAILURE, Component.literal("Sam Altman"), Component.literal("Thank you")));
                     toastShowed = true;
                 }
                 setMessage(Component.literal("DONE"));

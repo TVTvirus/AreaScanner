@@ -67,7 +67,7 @@ public class FastScanJob {
         this.range = range;
         this.sharedName = sharedName;
         this.whitelist = whitelist;
-        this.world = player.level();
+        this.world = player.serverLevel();
         chunkCursor = new ChunkCursor(range);
         this.pendingNbt = new Long2ObjectOpenHashMap<>();
         this.readyChunks = new LongArrayFIFOQueue();
@@ -93,7 +93,7 @@ public class FastScanJob {
     }
 
     public JobInfo getInfo(){
-        return new JobInfo(jobId, sharedName, owner.getName().getString(), owner.getUUID(), world.dimension().registry().getPath(), range, whitelistName, chunkCursor.size(), processedChunks, selectedBlocks.size(), scanCompleted);
+        return new JobInfo(jobId, sharedName, owner.getName().getString(), owner.getUUID(), world.dimension().location().getPath(), range, whitelistName, chunkCursor.size(), processedChunks, selectedBlocks.size(), scanCompleted);
     }
 
     public void tick(){
@@ -293,8 +293,8 @@ public class FastScanJob {
             int maxX = Math.min(chunkMaxX, relevantBoxes.get(i).max().getX());
             int minZ = Math.max(chunkMinZ, relevantBoxes.get(i).min().getZ());
             int maxZ = Math.min(chunkMaxZ, relevantBoxes.get(i).max().getZ());
-            int minY = Math.max(relevantBoxes.get(i).min().getY(), world.getMinY());
-            int maxY = Math.min(relevantBoxes.get(i).max().getY(), world.getMaxY());
+            int minY = Math.max(relevantBoxes.get(i).min().getY(), world.getMinBuildHeight());
+            int maxY = Math.min(relevantBoxes.get(i).max().getY(), world.getMaxBuildHeight() - 1);
 
             if (minX > maxX || minZ > maxZ || minY > maxY) continue;
 

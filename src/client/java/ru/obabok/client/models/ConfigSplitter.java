@@ -41,26 +41,6 @@ public class ConfigSplitter implements IConfigBase {
     }
 
     @Override
-    public boolean isDirty() {
-        return false;
-    }
-
-    @Override
-    public void markDirty() {
-
-    }
-
-    @Override
-    public void markClean() {
-
-    }
-
-    @Override
-    public void checkIfClean() {
-
-    }
-
-    @Override
     public void setValueFromJsonElement(JsonElement element) {
 
     }

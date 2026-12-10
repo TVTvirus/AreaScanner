@@ -1,21 +1,13 @@
 package ru.obabok.client.render;
 
-import com.mojang.blaze3d.buffers.GpuBuffer;
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.platform.DepthTestFunction;
-import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.*;
-import fi.dy.masa.malilib.util.data.Color4f;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import fi.dy.masa.malilib.util.Color4f;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.CommonColors;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
@@ -27,7 +19,6 @@ import ru.obabok.client.models.BlockGroup;
 import ru.obabok.client.util.ConnectedBlockFinder;
 import ru.obabok.client.util.ObsidianPredictor.AsyncObsidianPredictor;
 import ru.obabok.common.model.BlockArea;
-import ru.obabok.common.References;
 
 import java.lang.Math;
 import java.util.*;
@@ -43,33 +34,24 @@ public class RenderUtil {
 
     private static final ByteBufferBuilder allocator = new ByteBufferBuilder(1024 * 1024 * 2); // 2 MB
     private static BufferBuilder buffer;
-    private static final Vector4f COLOR_MODULATOR = new Vector4f(1f, 1f, 1f, 1f);
-    private static final Vector3f MODEL_OFFSET = new Vector3f();
-    private static final Matrix4f TEXTURE_MATRIX = new Matrix4f();
+    static final Matrix4f worldToClip = new Matrix4f();
     //block groups
     private static List<BlockGroup> cachedGroups = new ArrayList<>();
-    private static boolean blockGroupsDirty = true;
+    private static volatile boolean blockGroupsDirty = true;
     public static long time = 0;
-
-    private static final RenderPipeline BLOCKS_RENDER = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
-            .withLocation(ResourceLocation.fromNamespaceAndPath(References.MOD_ID, "pipeline/box"))
-            .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
-            .build()
-    );
-    private static final ByteBufferBuilder sortAllocator = new ByteBufferBuilder(1024 * 1024);
-
 
     public static void render(WorldRenderContext context) {
         if(!Config.Generic.MAIN_RENDER.getBooleanValue()) return;
         if(Minecraft.getInstance().options.hideGui) return;
+        worldToClip.set(context.projectionMatrix()).mul(context.positionMatrix());
         long currentTimeMillis = System.nanoTime();
         BlockArea scanRange = Scan.getArea();
         if(scanRange != null && Config.Generic.AREA_LINES_RENDER.getBooleanValue()){
             for (int i = 0; i < scanRange.size(); i++) {
                 if(Minecraft.getInstance().screen instanceof ScanTaskScreen && i != ScanTaskScreen.selectedBoxIndex){
-                    renderAreaOutline(scanRange.getArea(i).min(), scanRange.getArea(i).max(), 1, Color4f.fromColor(CommonColors.GRAY), Color4f.fromColor(CommonColors.GRAY),Color4f.fromColor(CommonColors.GRAY));
+                    renderAreaOutline(scanRange.getArea(i).min(), scanRange.getArea(i).max(), 1, Color4f.fromColor(CommonColors.GRAY), Color4f.fromColor(CommonColors.GRAY),Color4f.fromColor(CommonColors.GRAY), client);
                 }else{
-                    renderAreaOutline(scanRange.getArea(i).min(), scanRange.getArea(i).max(), 1, Color4f.fromColor(CommonColors.RED), Color4f.fromColor(CommonColors.GREEN),Color4f.fromColor(CommonColors.BLUE));
+                    renderAreaOutline(scanRange.getArea(i).min(), scanRange.getArea(i).max(), 1, Color4f.fromColor(CommonColors.RED), Color4f.fromColor(CommonColors.GREEN),Color4f.fromColor(CommonColors.BLUE), client);
                 }
             }
 //            if(Config.Generic.AREA_EDGE_RENDER.getBooleanValue()){
@@ -81,26 +63,18 @@ public class RenderUtil {
         boolean hasLavaRender = AsyncObsidianPredictor.hasRenderableMarkers();
 
         if(hasNormalRender || hasLavaRender){
+            buffer = new BufferBuilder(allocator, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
             try {
-
-                context.matrices().pushPose();
-                if (buffer == null) {
-                    buffer = new BufferBuilder(allocator, BLOCKS_RENDER.getVertexFormatMode(), BLOCKS_RENDER.getVertexFormat());
-                }
                 prepareRenderChunks(context);
-
-                prepareRenderBlocksOptimized(context);
-                if(Config.Generic.OBSIDIAN_PREDICTOR.getBooleanValue()){
-                    //vibecode warning
+                prepareRenderBlocksOptimized(context, scanRange);
+                if (Config.Generic.OBSIDIAN_PREDICTOR.getBooleanValue()) {
                     AsyncObsidianPredictor.render(context);
-                    //vibecode warning
                 }
-                context.matrices().popPose();
-                renderAll(Minecraft.getInstance(), BLOCKS_RENDER, context.matrices());
-            }catch (Exception ignored){
-
+                drawMarkers();
+            } finally {
+                buffer = null;
+                allocator.clear();
             }
-
         }
         time = System.nanoTime() - currentTimeMillis;
     }
@@ -108,8 +82,8 @@ public class RenderUtil {
 
     private static void prepareRenderChunks(WorldRenderContext context){
         if(renderChunksList.isEmpty()) return;
-        PoseStack matrices = context.matrices();
-        Vec3 camera = context.worldState().cameraRenderState.pos;
+        PoseStack matrices = context.matrixStack();
+        Vec3 camera = context.camera().getPosition();
 
 
         int chunkColor = Config.Generic.UNLOADED_CHUNK_COLOR.getIntegerValue();
@@ -118,8 +92,7 @@ public class RenderUtil {
         boolean checkChunkDist = maxChunkDist >= 0;
         int maxDistSq = maxChunkDist * maxChunkDist;
 
-        for (int i = 0; i < renderChunksList.size(); i++) {
-            ChunkPos pos = renderChunksList.get(i);
+        for (ChunkPos pos : renderChunksList) {
             double centerX = (pos.x << 4) + 8.5;
             double centerZ = (pos.z << 4) + 8.5;
 
@@ -135,12 +108,12 @@ public class RenderUtil {
         }
     }
 
-    private static void prepareRenderBlocksOptimized(WorldRenderContext context) {
+    private static void prepareRenderBlocksOptimized(WorldRenderContext context, BlockArea area) {
         if(renderBlocksList.isEmpty()) return;
 
-        PoseStack matrices = context.matrices();
-        Vec3 camera = context.worldState().cameraRenderState.pos;
-        Quaternionf orientation = context.worldState().cameraRenderState.orientation;
+        PoseStack matrices = context.matrixStack();
+        Vec3 camera = context.camera().getPosition();
+        Quaternionf orientation = context.camera().rotation();
 
         Vec3 lookDirection = getLookDirection(orientation);
 
@@ -148,8 +121,7 @@ public class RenderUtil {
         boolean checkDistance = maxDistance != -1;
         int color =  Config.Generic.SELECTED_BLOCKS_COLOR.getIntegerValue();
 
-        if(Config.Generic.AREA_EDGE_RENDER.getBooleanValue()){
-            BlockArea area = Scan.getArea();
+        if(area != null && Config.Generic.AREA_EDGE_RENDER.getBooleanValue()){
             for (int i = 0; i < area.size(); i++) {
                 if((camera.x <= area.getArea(i).min().getX() || camera.x >= area.getArea(i).max().getX() + 1) ||
                         (camera.y <= area.getArea(i).min().getY() || camera.y >= area.getArea(i).max().getY() + 1) ||
@@ -402,92 +374,24 @@ public class RenderUtil {
     }
 
 
-    public static void renderAll(Minecraft client, RenderPipeline pipeline, PoseStack matrices) {
-        if (buffer == null) return;
-
-        MeshData builtBuffer;
+    private static void drawMarkers() {
+        MeshData mesh = buffer.build();
+        if (mesh == null) return;
+        mesh.sortQuads(allocator, RenderSystem.getVertexSorting());
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableCull();
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
         try {
-            builtBuffer = buffer.buildOrThrow();
-        } catch (IllegalStateException e) {
-            buffer = null;
-            return;
+            BufferUploader.drawWithShader(mesh);
+        } finally {
+            RenderSystem.depthMask(true);
+            RenderSystem.enableDepthTest();
+            RenderSystem.enableCull();
+            RenderSystem.disableBlend();
         }
-
-        if (builtBuffer.drawState().vertexCount() == 0) {
-            builtBuffer.close();
-            buffer = null;
-            return;
-        }
-
-        GpuBuffer vertexBuffer = RenderSystem.getDevice().createBuffer(
-                () -> "mod_vertex_buffer",
-                GpuBuffer.USAGE_VERTEX,
-                builtBuffer.vertexBuffer()
-        );
-
-        draw(client, pipeline, builtBuffer, vertexBuffer, matrices);
-
-        builtBuffer.close();
-        buffer = null;
-    }
-
-    private static void draw(Minecraft client, RenderPipeline pipeline, MeshData builtBuffer, GpuBuffer vertexBuffer, PoseStack matrices) {
-        MeshData.DrawState drawParameters = builtBuffer.drawState();
-
-        GpuBuffer indices;
-        VertexFormat.IndexType indexType;
-
-        MeshData.SortState sortState = builtBuffer.sortQuads(sortAllocator, RenderSystem.getProjectionType().vertexSorting());
-
-        if (sortState != null) {
-            indices = RenderSystem.getDevice().createBuffer(
-                    () -> "mod_index_buffer",
-                    GpuBuffer.USAGE_INDEX,
-                    builtBuffer.indexBuffer()
-            );
-            indexType = drawParameters.indexType();
-        } else {
-            RenderSystem.AutoStorageIndexBuffer shapeIndexBuffer = RenderSystem.getSequentialBuffer(pipeline.getVertexFormatMode());
-            indices = shapeIndexBuffer.getBuffer(drawParameters.indexCount());
-            indexType = shapeIndexBuffer.type();
-        }
-
-        GpuBufferSlice transforms = RenderSystem.getDynamicUniforms().writeTransform(
-                RenderSystem.getModelViewMatrix(),
-                COLOR_MODULATOR,
-                MODEL_OFFSET,
-                TEXTURE_MATRIX,
-                1f
-        );
-        RenderTarget mainTarget = client.gameRenderer.getMinecraft().getMainRenderTarget();
-        GpuTextureView colorTexture = mainTarget.getColorTextureView();
-        assert colorTexture != null;
-
-        try (RenderPass renderPass = RenderSystem.getDevice()
-                .createCommandEncoder()
-                .createRenderPass(
-                        () -> References.MOD_ID + " render pipeline",
-                        colorTexture,
-                        OptionalInt.empty(),
-                        mainTarget.getDepthTextureView(),
-                        OptionalDouble.empty()
-                )) {
-
-            renderPass.setPipeline(pipeline);
-            RenderSystem.bindDefaultUniforms(renderPass);
-            renderPass.setUniform("DynamicTransforms", transforms);
-
-            renderPass.setVertexBuffer(0, vertexBuffer);
-            renderPass.setIndexBuffer(indices, indexType);
-
-            renderPass.drawIndexed(0, 0, drawParameters.indexCount(), 1);
-        }
-
-        builtBuffer.close();
-        if (sortState != null) {
-            indices.close();
-        }
-
     }
 
     public static void lookRandomSelectedBlock(){
@@ -545,18 +449,18 @@ public class RenderUtil {
 
         if (distXZ < lod1) {
             // Close: full 3D filled box
-            newRenderFilledBox(matrix, pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1, camera, color.getIntValue());
+            newRenderFilledBox(matrix, pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1, camera, color.intValue);
         } else if (distXZ < lod2) {
             // Medium: 3D filled box
-            newRenderFilledBox(matrix, pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1, camera, color.getIntValue());
+            newRenderFilledBox(matrix, pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1, pos.getY() + 1, pos.getZ() + 1, camera, color.intValue);
         } else if (distXZ < lodHorizon) {
             // Horizon: billboard at actual block + horizon beacon
-            addBillboardLOD(matrix, pos.getX(), pos.getY(), pos.getZ(), camera, color.getIntValue(), 2.0f, 2.0f);
-            addBillboardLOD(matrix, pos.getX(), camera.y, pos.getZ(), camera, color.getIntValue(), 1.5f, 4.0f);
+            addBillboardLOD(matrix, pos.getX(), pos.getY(), pos.getZ(), camera, color.intValue, 2.0f, 2.0f);
+            addBillboardLOD(matrix, pos.getX(), camera.y, pos.getZ(), camera, color.intValue, 1.5f, 4.0f);
         } else {
             // Distant (> lodHorizon): prominent beacon pillar on horizon + billboard at block
-            addBillboardLOD(matrix, pos.getX(), camera.y, pos.getZ(), camera, color.getIntValue(), 2.5f, 8.0f);
-            addBillboardLOD(matrix, pos.getX(), pos.getY(), pos.getZ(), camera, color.getIntValue(), 3.0f, 3.0f);
+            addBillboardLOD(matrix, pos.getX(), camera.y, pos.getZ(), camera, color.intValue, 2.5f, 8.0f);
+            addBillboardLOD(matrix, pos.getX(), pos.getY(), pos.getZ(), camera, color.intValue, 3.0f, 3.0f);
         }
     }
 }

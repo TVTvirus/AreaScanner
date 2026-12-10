@@ -5,8 +5,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -47,7 +45,7 @@ public class WhitelistEditorScreen extends ScreenPlus {
             }))
             .toList();
 
-    private final List<String> BIOME_IDS = Minecraft.getInstance().level.registryAccess().lookupOrThrow(Registries.BIOME).keySet()
+    private final List<String> BIOME_IDS = Minecraft.getInstance().level.registryAccess().registryOrThrow(Registries.BIOME).keySet()
             .stream()
             .map(ResourceLocation::toString)
             .sorted(Comparator.comparing(id -> {
@@ -305,11 +303,18 @@ public class WhitelistEditorScreen extends ScreenPlus {
 
 
     @Override
+    public void renderBackground(GuiGraphics context, int mouseX, int mouseY, float delta) {
+        super.renderBackground(context, mouseX, mouseY, delta);
+        context.renderOutline(20,20, 245, outlineHeight + outputWhitelistTextWidget.getHeight(), CommonColors.LIGHT_GRAY);
+        context.renderOutline(275,20, 150, pageBlocks.size() * 23 + 118, CommonColors.LIGHT_GRAY);
+    }
+
+    @Override
     public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
         //block
         try {
             if(blockEqualsOperatorsWidget.getSelectedEntry() != null && !blockInput.getValue().isEmpty() && BuiltInRegistries.BLOCK.containsKey(ResourceLocation.parse(blockInput.getValue()))){
-                createdWhitelistItem.block = blockEqualsOperatorsWidget.getSelectedEntry() + BuiltInRegistries.BLOCK.getKey(BuiltInRegistries.BLOCK.getValue(ResourceLocation.parse(blockInput.getValue())));
+                createdWhitelistItem.block = blockEqualsOperatorsWidget.getSelectedEntry() + BuiltInRegistries.BLOCK.getKey(BuiltInRegistries.BLOCK.get(ResourceLocation.parse(blockInput.getValue())));
             }else createdWhitelistItem.block = null;
         }catch (Exception ignored){}
         //waterlogged
@@ -342,10 +347,6 @@ public class WhitelistEditorScreen extends ScreenPlus {
 
         this.outputWhitelistTextWidget.setMessage(Component.literal(createdWhitelistItem.toString()));
 
-        //borders
-        context.submitOutline(20,20, 245, outlineHeight + outputWhitelistTextWidget.getHeight(), CommonColors.LIGHT_GRAY);
-        context.submitOutline(275,20, 150, pageBlocks.size() * 23 + 118, CommonColors.LIGHT_GRAY);
-
         addToWhitelistBtn.active = validateCreatedWhitelistItem();
         //context.text(font, Component.literal(createdWhitelistItem.toString()), 30,240, CommonColors.WHITE, true);
         super.render(context, mouseX, mouseY, delta);
@@ -354,54 +355,54 @@ public class WhitelistEditorScreen extends ScreenPlus {
     }
 
     @Override
-    public boolean keyPressed(KeyEvent event) {
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (blockSuggestions != null && blockSuggestions.visible) {
-            if (event.key() == GLFW.GLFW_KEY_DOWN) {
+            if (keyCode == GLFW.GLFW_KEY_DOWN) {
                 blockSuggestions.selectRelative(1);
                 return true;
             }
 
-            if (event.key() == GLFW.GLFW_KEY_UP) {
+            if (keyCode == GLFW.GLFW_KEY_UP) {
                 blockSuggestions.selectRelative(-1);
                 return true;
             }
 
-            if (event.key() == GLFW.GLFW_KEY_ENTER || event.key() == GLFW.GLFW_KEY_KP_ENTER || event.key() == GLFW.GLFW_KEY_TAB) {
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_TAB) {
                 if (blockSuggestions.confirmSelected()) {
                     return true;
                 }
             }
 
-            if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
                 blockSuggestions.hide();
                 return true;
             }
         }
 
         if (biomeSuggestions != null && biomeSuggestions.visible) {
-            if (event.key() == GLFW.GLFW_KEY_DOWN) {
+            if (keyCode == GLFW.GLFW_KEY_DOWN) {
                 biomeSuggestions.selectRelative(1);
                 return true;
             }
 
-            if (event.key() == GLFW.GLFW_KEY_UP) {
+            if (keyCode == GLFW.GLFW_KEY_UP) {
                 biomeSuggestions.selectRelative(-1);
                 return true;
             }
 
-            if (event.key() == GLFW.GLFW_KEY_ENTER || event.key() == GLFW.GLFW_KEY_KP_ENTER || event.key() == GLFW.GLFW_KEY_TAB) {
+            if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER || keyCode == GLFW.GLFW_KEY_TAB) {
                 if (biomeSuggestions.confirmSelected()) {
                     return true;
                 }
             }
 
-            if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
                 biomeSuggestions.hide();
                 return true;
             }
         }
 
-        return super.keyPressed(event);
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override
@@ -433,10 +434,10 @@ public class WhitelistEditorScreen extends ScreenPlus {
     }
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
         //block
-        if (blockSuggestions != null && blockSuggestions.visible && blockSuggestions.isMouseOver(event.x(), event.y())) {
-            blockSuggestions.mouseClicked(event, doubleClick);
+        if (blockSuggestions != null && blockSuggestions.visible && blockSuggestions.isMouseOver(mouseX, mouseY)) {
+            blockSuggestions.mouseClicked(mouseX, mouseY, button);
 
             this.setFocused(blockInput);
             blockInput.setFocused(true);
@@ -444,26 +445,26 @@ public class WhitelistEditorScreen extends ScreenPlus {
         }
 
         //biome
-        if (biomeSuggestions != null && biomeSuggestions.visible && biomeSuggestions.isMouseOver(event.x(), event.y())) {
-            biomeSuggestions.mouseClicked(event, doubleClick);
+        if (biomeSuggestions != null && biomeSuggestions.visible && biomeSuggestions.isMouseOver(mouseX, mouseY)) {
+            biomeSuggestions.mouseClicked(mouseX, mouseY, button);
 
             this.setFocused(biomeInput);
             biomeInput.setFocused(true);
             return true;
         }
 
-        boolean result = super.mouseClicked(event, doubleClick);
+        boolean result = super.mouseClicked(mouseX, mouseY, button);
         //block
         //close when clicked elsewhere
         if (blockSuggestions != null && blockSuggestions.visible
-                && !blockSuggestions.isMouseOver(event.x(), event.y())
-                && !blockInput.isMouseOver(event.x(), event.y())) {
+                && !blockSuggestions.isMouseOver(mouseX, mouseY)
+                && !blockInput.isMouseOver(mouseX, mouseY)) {
             blockSuggestions.hide();
         }
 
         //show tooltip if clicked
         if (blockInput.isFocused()
-                && blockInput.isMouseOver(event.x(), event.y())
+                && blockInput.isMouseOver(mouseX, mouseY)
                 && !blockInput.getValue().isEmpty()) {
             onBlockTextChanged(blockInput.getValue());
         }
@@ -471,14 +472,14 @@ public class WhitelistEditorScreen extends ScreenPlus {
         //biome
         //close when clicked elsewhere
         if (biomeSuggestions != null && biomeSuggestions.visible
-                && !biomeSuggestions.isMouseOver(event.x(), event.y())
-                && !biomeInput.isMouseOver(event.x(), event.y())) {
+                && !biomeSuggestions.isMouseOver(mouseX, mouseY)
+                && !biomeInput.isMouseOver(mouseX, mouseY)) {
             biomeSuggestions.hide();
         }
 
         //show tooltip if clicked
         if (biomeInput.isFocused()
-                && biomeInput.isMouseOver(event.x(), event.y())
+                && biomeInput.isMouseOver(mouseX, mouseY)
                 && !biomeInput.getValue().isEmpty()) {
             onBiomeTextChanged(biomeInput.getValue());
         }
@@ -561,7 +562,7 @@ public class WhitelistEditorScreen extends ScreenPlus {
         }
 
         if (id != null && BuiltInRegistries.BLOCK.containsKey(id)) {
-            return BuiltInRegistries.BLOCK.getValue(id).toString();
+            return BuiltInRegistries.BLOCK.get(id).toString();
         }
 
         return null;

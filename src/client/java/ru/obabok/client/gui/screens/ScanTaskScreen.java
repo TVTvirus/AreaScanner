@@ -9,8 +9,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockBox;
 import net.minecraft.core.BlockPos;
@@ -288,12 +286,12 @@ public class ScanTaskScreen extends ScreenPlus {
     }
 
     @Override
-    public boolean keyPressed(KeyEvent keyEvent) {
-        if(keyEvent.key() == InputConstants.KEY_ESCAPE){
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if(keyCode == InputConstants.KEY_ESCAPE){
             minecraft.setScreen(parent);
             return true;
         }
-        return super.keyPressed(keyEvent);
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override
@@ -331,8 +329,9 @@ public class ScanTaskScreen extends ScreenPlus {
         }
 
         startButton.active = whitelistSelectorList.getSelectedEntry() != null && !whitelistSelectorList.getSelectedEntry().isEmpty() && Scan.getArea() != null && !Scan.isProcessing();
-        context.submitOutline(15,55, 110, 150, CommonColors.LIGHT_GRAY);
-        context.submitOutline(135,55, 110, 150, CommonColors.LIGHT_GRAY);
+        context.renderOutline(15,55, 110, 150, CommonColors.LIGHT_GRAY);
+        context.renderOutline(135,55, 110, 150, CommonColors.LIGHT_GRAY);
+        super.render(context, mouseX, mouseY, delta);
         for (CoordButton entry : coordButtons) {
             if (entry.button.isMouseOver(mouseX, mouseY)) {
                 List<Component> tooltip = List.of(
@@ -341,16 +340,15 @@ public class ScanTaskScreen extends ScreenPlus {
                         Component.literal("Scroll: adjust"),
                         Component.literal("Ctrl(±100) Shift(±10) Alt(±5)")
                 );
-                context.setTooltipForNextFrame(font, tooltip, Optional.empty(), mouseX, mouseY);
+                context.renderTooltip(font, tooltip, Optional.empty(), mouseX, mouseY);
                 break;
             }
         }
-        super.render(context, mouseX, mouseY, delta);
     }
 
 
     @Override
-    protected void renderBlurredBackground(GuiGraphics guiGraphics) {
+    protected void renderBlurredBackground(float partialTick) {
 
     }
 
@@ -391,18 +389,18 @@ public class ScanTaskScreen extends ScreenPlus {
     }
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean bl) {
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
         for (CoordButton entry : coordButtons) {
-            if (entry.button.isMouseOver(event.x(), event.y())) {
+            if (entry.button.isMouseOver(mouseX, mouseY)) {
                 playClickSound();
-                int amount = (event.button() == 0) ? 1 : (event.button() == 1 ? -1 : 0);
+                int amount = (button == 0) ? 1 : (button == 1 ? -1 : 0);
                 if (amount != 0) {
                     applyNudge(entry.field, amount);
                     return true;
                 }
             }
         }
-        return super.mouseClicked(event, bl);
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     private void playClickSound(){
@@ -439,18 +437,18 @@ public class ScanTaskScreen extends ScreenPlus {
     }
 
     public static boolean hasControlDown() {
-        return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), GLFW.GLFW_KEY_LEFT_CONTROL)
-                  || InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), GLFW.GLFW_KEY_RIGHT_CONTROL);
+        return InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), GLFW.GLFW_KEY_LEFT_CONTROL)
+                  || InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), GLFW.GLFW_KEY_RIGHT_CONTROL);
     }
 
     public static boolean hasShiftDown() {
-        return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), GLFW.GLFW_KEY_LEFT_SHIFT)
-                || InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), GLFW.GLFW_KEY_RIGHT_SHIFT);
+        return InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), GLFW.GLFW_KEY_LEFT_SHIFT)
+                || InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), GLFW.GLFW_KEY_RIGHT_SHIFT);
     }
 
     public static boolean hasAltDown() {
-        return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), GLFW.GLFW_KEY_LEFT_ALT)
-                || InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), GLFW.GLFW_KEY_RIGHT_ALT);
+        return InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), GLFW.GLFW_KEY_LEFT_ALT)
+                || InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), GLFW.GLFW_KEY_RIGHT_ALT);
     }
 
     private void updateRange() {

@@ -5,7 +5,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.NotNull;
 
@@ -71,8 +70,8 @@ public class SuggestionListWidget extends AbstractWidget {
     }
 
     @Override
-    public boolean mouseClicked(@NotNull MouseButtonEvent event, boolean doubleClick) {
-        if (!visible || suggestions.isEmpty() || event.button() != 0) {
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (!visible || suggestions.isEmpty() || button != 0) {
             return false;
         }
 
@@ -82,11 +81,11 @@ public class SuggestionListWidget extends AbstractWidget {
 
         int shown = Math.min(maxVisible, suggestions.size());
 
-        if (!(event.x() >= x && event.x() < x + width && event.y() >= y && event.y() < y + 2 + shown * lineHeight)) {
+        if (!(mouseX >= x && mouseX < x + width && mouseY >= y && mouseY < y + 2 + shown * lineHeight)) {
             return false;
         }
 
-        int relative = (int) (event.y() - y - 2);
+        int relative = (int) (mouseY - y - 2);
 
         if (relative < 0) {
             return false;

@@ -1,7 +1,6 @@
 package ru.obabok.client.gui.widgets;
 
 import fi.dy.masa.malilib.gui.widgets.WidgetDropDownList;
-import net.minecraft.client.input.MouseButtonEvent;
 import java.util.List;
 
 
@@ -13,21 +12,21 @@ public class ToggelableWidgedDropDownList<T> extends WidgetDropDownList<T> {
     }
 
     @Override
-    public boolean onMouseClicked(MouseButtonEvent click, boolean doubleClick) {
+    public boolean onMouseClicked(int mouseX, int mouseY, int button) {
         if(!active) return false;
-        return super.onMouseClicked(click, doubleClick);
+        return super.onMouseClicked(mouseX, mouseY, button);
     }
 
     @Override
-    public boolean onMouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+    public boolean onMouseScrolled(int mouseX, int mouseY, double horizontalAmount, double verticalAmount) {
         if(!active) return false;
         return super.onMouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
     @Override
-    public void onMouseReleased(MouseButtonEvent click) {
+    public void onMouseReleased(int mouseX, int mouseY, int button) {
         if(!active) return;
-        super.onMouseReleased(click);
+        super.onMouseReleased(mouseX, mouseY, button);
     }
 
 //    @Override

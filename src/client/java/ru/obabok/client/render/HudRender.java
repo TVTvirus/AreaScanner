@@ -1,6 +1,7 @@
 package ru.obabok.client.render;
 
 import fi.dy.masa.malilib.config.HudAlignment;
+import fi.dy.masa.malilib.util.Color4f;
 import fi.dy.masa.malilib.util.EntityUtils;
 import fi.dy.masa.malilib.util.GuiUtils;
 import net.minecraft.ChatFormatting;
@@ -17,7 +18,7 @@ import net.minecraft.util.CommonColors;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.phys.Vec3;
+import org.joml.Vector4f;
 import ru.obabok.client.Config;
 import ru.obabok.client.Scan;
 import ru.obabok.client.util.ChunkScheduler;
@@ -186,8 +187,8 @@ public class HudRender {
 
         if (scaled)
         {
-            ctx.pose().pushMatrix();
-            ctx.pose().scale((float) scale, (float) scale);
+            ctx.pose().pushPose();
+            ctx.pose().scale((float) scale, (float) scale, 1f);
         }
 
         double posX = xOff + bgMargin;
@@ -224,7 +225,7 @@ public class HudRender {
 
         if (scaled)
         {
-            ctx.pose().popMatrix();
+            ctx.pose().popPose();
         }
 
     }
@@ -307,15 +308,14 @@ public class HudRender {
         if (mc.player == null || mc.level == null) return;
 
         Camera camera = mc.gameRenderer.getMainCamera();
-        double camX = camera.position().x;
-        double camZ = camera.position().z;
+        double camX = camera.getPosition().x;
+        double camZ = camera.getPosition().z;
         int lodHorizon = Config.Generic.LOD2_HORIZON.getIntegerValue();
         int maxChunkDistance = Config.Generic.UNLOADED_CHUNK_MAX_DISTANCE.getIntegerValue();
 
         if(Config.Generic.LOD2_HUD.getBooleanValue()){
             Map<Long, BlockPos> blockClusters = new HashMap<>();
-            for (int i = 0; i < RenderUtil.renderBlocksList.size(); i++) {
-                BlockPos pos = RenderUtil.renderBlocksList.get(i);
+            for (BlockPos pos : RenderUtil.renderBlocksList) {
                 double dx = pos.getX() + 0.5 - camX;
                 double dz = pos.getZ() + 0.5 - camZ;
                 double distXZ = Math.sqrt(dx * dx + dz * dz);
@@ -344,8 +344,7 @@ public class HudRender {
         }
 
         if (Config.Generic.UNLOADED_CHUNK_HUD_RENDER.getBooleanValue()) {
-            for (int i = 0; i < RenderUtil.renderChunksList.size(); i++) {
-                ChunkPos chunkPos = RenderUtil.renderChunksList.get(i);
+            for (ChunkPos chunkPos : RenderUtil.renderChunksList) {
 
                 double chunkCenterX = chunkPos.getMinBlockX() + 8.0;
                 double chunkCenterZ = chunkPos.getMinBlockZ() + 8.0;
@@ -369,7 +368,7 @@ public class HudRender {
         int screenHeight = mc.getWindow().getGuiScaledHeight();
 
         if(Config.Generic.LOD2_HUD.getBooleanValue()){
-            int color = Config.Generic.SELECTED_BLOCKS_COLOR.getColor().withAlpha(Config.Generic.LOD2_HUD_TRANSPARENCY.getFloatValue()).getIntValue();
+            int color = Color4f.fromColor(Config.Generic.SELECTED_BLOCKS_COLOR.getColor(), Config.Generic.LOD2_HUD_TRANSPARENCY.getFloatValue()).intValue;
             for (int i = 0; i < preparedBlockClusters.size(); i++) {
                 BlockPos pos = preparedBlockClusters.get(i);
                 renderDot(guiGraphicsExtractor, camera, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, screenWidth, screenHeight, color);
@@ -379,7 +378,7 @@ public class HudRender {
                 //vibecode warning
                 for (int i = 0; i < preparedLavaMarkers.size(); i++) {
                     LavaMarker marker = preparedLavaMarkers.get(i);
-                    int markerColor = LavaMarker.getMarkerColor(marker.type).withAlpha(alpha).getIntValue();
+                    int markerColor = Color4f.fromColor(LavaMarker.getMarkerColor(marker.type), alpha).intValue;
                     renderDot(guiGraphicsExtractor, camera, marker.pos.getX() + 0.5, marker.pos.getY() + 0.5, marker.pos.getZ() + 0.5, screenWidth, screenHeight, markerColor);
                 }
                 //vibecode warning
@@ -388,7 +387,7 @@ public class HudRender {
 
 
         if (Config.Generic.UNLOADED_CHUNK_HUD_RENDER.getBooleanValue()) {
-            double camY = camera.position().y + Config.Generic.UNLOADED_CHUNK_Y_OFFSET.getIntegerValue();
+            double camY = camera.getPosition().y + Config.Generic.UNLOADED_CHUNK_Y_OFFSET.getIntegerValue();
             int color = Config.Generic.UNLOADED_CHUNK_COLOR.getIntegerValue();
             for (int i = 0; i < preparedChunkClusters.size(); i++) {
                 ChunkPos chunkPos = preparedChunkClusters.get(i);
@@ -404,22 +403,18 @@ public class HudRender {
                                   double worldX, double worldY, double worldZ,
                                   int screenWidth, int screenHeight, int color) {
 
-        double camX = camera.position().x;
-        double camY = camera.position().y;
-        double camZ = camera.position().z;
+        double camX = camera.getPosition().x;
+        double camY = camera.getPosition().y;
+        double camZ = camera.getPosition().z;
 
         double dirX = worldX - camX;
         double dirY = worldY - camY;
         double dirZ = worldZ - camZ;
 
-        if (dirX * camera.getLookVector().x() + dirY * camera.getLookVector().y() + dirZ * camera.getLookVector().z() <= 0) {
-            return;
-        }
-
-        Vec3 screenPos = Minecraft.getInstance().gameRenderer.projectPointToScreen(new Vec3(worldX, worldY, worldZ));
-
-        float screenX = (float)((screenPos.x + 1.0) * screenWidth * 0.5f);
-        float screenY = (float)((1.0 - screenPos.y) * screenHeight * 0.5f);
+        Vector4f clip = RenderUtil.worldToClip.transform(new Vector4f((float) dirX, (float) dirY, (float) dirZ, 1f));
+        if (clip.w <= 0f) return;
+        float screenX = (clip.x / clip.w + 1f) * screenWidth * 0.5f;
+        float screenY = (1f - clip.y / clip.w) * screenHeight * 0.5f;
 
         if (screenX < -3 || screenX > screenWidth + 3 || screenY < -3 || screenY > screenHeight + 3) {
             return;

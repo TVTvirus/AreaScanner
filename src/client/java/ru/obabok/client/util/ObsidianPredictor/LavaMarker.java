@@ -1,6 +1,6 @@
 package ru.obabok.client.util.ObsidianPredictor;
 
-import fi.dy.masa.malilib.util.data.Color4f;
+import fi.dy.masa.malilib.util.Color4f;
 import net.minecraft.core.BlockPos;
 import ru.obabok.client.Config;
 

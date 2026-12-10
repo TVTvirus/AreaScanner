@@ -5,14 +5,13 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallba
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.event.client.player.ClientPlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.ChunkPos;
 import ru.obabok.client.gui.screens.VibeCodeAlertScreen;
@@ -22,7 +21,6 @@ import ru.obabok.client.util.ObsidianPredictor.AsyncObsidianPredictor;
 import ru.obabok.common.model.BlockArea;
 import ru.obabok.client.network.ClientNetwork;
 import ru.obabok.client.util.*;
-import ru.obabok.common.References;
 
 public class AreaScannerClient implements ClientModInitializer {
 	public static boolean isMaliLibLoaded;
@@ -79,8 +77,8 @@ public class AreaScannerClient implements ClientModInitializer {
 				}
 			});
 
-			HudElementRegistry.addLast(ResourceLocation.fromNamespaceAndPath(References.MOD_ID, "hud"), HudRender::render);
-			WorldRenderEvents.END_MAIN.register(RenderUtil::render);
+			HudRenderCallback.EVENT.register(HudRender::render);
+			WorldRenderEvents.LAST.register(RenderUtil::render);
 			ChunkScheduler.startProcessing();
 			ClientLifecycleEvents.CLIENT_STOPPING.register(ChunkScheduler::stopProcessing);
 			Config.Generic.MAIN_RENDER.setValueChangeCallback(config -> {

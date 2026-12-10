@@ -1,8 +1,8 @@
 package ru.obabok.client.util.ObsidianPredictor;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import fi.dy.masa.malilib.util.data.Color4f;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import fi.dy.masa.malilib.util.Color4f;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockBox;
 import net.minecraft.core.BlockPos;
@@ -69,7 +69,8 @@ public class AsyncObsidianPredictor {
             if (saved.rememberedFlows != null) {
                 rememberedWaterFlows.addAll(saved.rememberedFlows);
             }
-            markerDimension = saved.dimension;
+            // Older saves stored the registry ID for every dimension.
+            markerDimension = "minecraft:dimension".equals(saved.dimension) ? null : saved.dimension;
         }
     }
 
@@ -217,7 +218,7 @@ public class AsyncObsidianPredictor {
                     waypoints.addAll(scannedWaypoints);
                     predictedObsidianBlocks.addAll(scannedObsidian);
                     rememberedWaterFlows.addAll(scannedFlows);
-                    markerDimension = request.world.dimension().registry().toString();
+                    markerDimension = request.world.dimension().location().toString();
                     saveCurrentState();
                     report("[Obsidian Predictor] Scan complete. Found " + waypoints.size() + " blocks to remove");
                 } finally {
@@ -239,7 +240,7 @@ public class AsyncObsidianPredictor {
         ensureInitialized();
         if (world == null || (waypoints.isEmpty() && predictedObsidianBlocks.isEmpty())) return;
 
-        String currentDim = world.dimension().registry().toString();
+        String currentDim = world.dimension().location().toString();
         if (markerDimension != null && !markerDimension.equals(currentDim)) {
             // In another dimension; pause ticking without clearing markers
             return;
@@ -398,8 +399,8 @@ public class AsyncObsidianPredictor {
         int radiusY = 5;
         int minX = center.getX() - radiusXZ;
         int maxX = center.getX() + radiusXZ;
-        int minY = Math.max(world.getMinY(), center.getY() - radiusY);
-        int maxY = Math.min(world.getMaxY() - 1, center.getY() + radiusY);
+        int minY = Math.max(world.getMinBuildHeight(), center.getY() - radiusY);
+        int maxY = Math.min(world.getMaxBuildHeight() - 1, center.getY() + radiusY);
         int minZ = center.getZ() - radiusXZ;
         int maxZ = center.getZ() + radiusXZ;
 
@@ -517,14 +518,14 @@ public class AsyncObsidianPredictor {
     public static void render(WorldRenderContext context) {
         if (!hasRenderableMarkers()) return;
         if (Minecraft.getInstance().level != null && markerDimension != null) {
-            String currentDim = Minecraft.getInstance().level.dimension().registry().toString();
+            String currentDim = Minecraft.getInstance().level.dimension().location().toString();
             if (!markerDimension.equals(currentDim)) {
                 return;
             }
         }
-        PoseStack matrices = context.matrices();
-        Vec3 camera = context.worldState().cameraRenderState.pos;
-        Quaternionf orientation = context.worldState().cameraRenderState.orientation;
+        PoseStack matrices = context.matrixStack();
+        Vec3 camera = context.camera().getPosition();
+        Quaternionf orientation = context.camera().rotation();
         Vec3 lookDirection = RenderUtil.getLookDirection(orientation);
 
         // Render markers for blocks to remove that cause generation or obstruct with full LOD support

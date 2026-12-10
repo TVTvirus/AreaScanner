@@ -1,5 +1,7 @@
 # AreaScanner
 
+Unofficial port of AreaScanner 6.1.3 by obabok (Alexresh) to Minecraft 1.21.1. The client requires Java 21, Fabric Loader, Fabric API for 1.21.1 and malilib 0.21.10 for Minecraft 1.21.
+
 A powerful Minecraft mod for scanning and locating blocks within defined areas - perfect for preparation before running World Eaters or large-scale terrain modification projects.
 
 ## ✨ Features

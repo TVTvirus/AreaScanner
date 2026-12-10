@@ -11,13 +11,8 @@ repositories {
 		url = 'https://maven.xpple.dev/maven2'
 	}
 	maven {
-		url = 'https://jitpack.io'
-	}
-	maven {url = 'https://maven.fallenbreath.me/releases'
-		content {includeGroupAndSubgroups("me.fallenbreath")}
-	}
-	maven {url = "https://masa.dy.fi/maven/sakura-ryoko"
-		content {includeGroupAndSubgroups("fi.dy.masa")}
+		url = "https://api.modrinth.com/maven"
+		content { includeGroup("maven.modrinth") }
 	}
 }
 
@@ -38,11 +33,10 @@ dependencies {
 	mappings loom.officialMojangMappings()
 	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
-	// Fabric API. This is technically optional, but you probably want it anyway.
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
 	include modImplementation("dev.xpple:clientarguments:${project.clientarguments_version}")
-	modImplementation "fi.dy.masa.malilib:malilib-fabric-1.21.10:${project.malilib_version}"
+	modImplementation "maven.modrinth:malilib:${project.malilib_version}"
 }
 
 processResources {
@@ -61,8 +55,7 @@ tasks.withType(JavaCompile).configureEach {
 java {
 	withSourcesJar()
 
-	sourceCompatibility = JavaVersion.VERSION_21
-	targetCompatibility = JavaVersion.VERSION_21
+	toolchain.languageVersion = JavaLanguageVersion.of(21)
 }
 
 jar {

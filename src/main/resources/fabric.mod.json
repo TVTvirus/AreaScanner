@@ -32,12 +32,12 @@
 		}
 	],
 	"depends": {
-		"fabricloader": ">=0.19.3",
-		"minecraft": "~1.21.10",
+		"fabricloader": ">=0.16.14",
+		"minecraft": "1.21.1",
 		"java": ">=21",
 		"fabric-api": "*"
 	},
 	"suggests": {
-		"malilib": ">=0.26.8"
+		"malilib": ">=0.21.10"
 	}
 }
