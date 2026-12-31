@@ -2,6 +2,8 @@
 
 Unofficial port of AreaScanner 6.1.3 by obabok (Alexresh). The same jar supports Minecraft 1.21 and 1.21.1. The client requires Java 21, Fabric Loader, Fabric API for your Minecraft version, and MaLiLib 0.21.10.
 
+![Scanning an old mine for diamonds, then digging them out of the wall](docs/areascanner.gif)
+
 A powerful Minecraft mod for scanning and locating blocks within defined areas - perfect for preparation before running World Eaters or large-scale terrain modification projects.
 
 ## ✨ Features
